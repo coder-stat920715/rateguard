@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: user-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/rateguard}
+    username: ${POSTGRES_USER:rateguard}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: user_svc
+  flyway:
+    enabled: true
+    schemas: user_svc          # each service owns a schema, so Flyway histories never collide in the shared database
+server:
+  port: 8081
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: user-service
+rateguard:
+  jwt:
+    issuer: rateguard-user-service
+    ttl: 15m
+    # file: URL of a PKCS#8 RSA private key (PEM). Required unless allow-ephemeral-key=true (dev/test only).
+    private-key-location: ${RATEGUARD_JWT_PRIVATE_KEY_LOCATION:}
+    allow-ephemeral-key: false
+  default-tenant: default
+  bootstrap:
+    admin-email: ${RATEGUARD_ADMIN_EMAIL:}
+    admin-password: ${RATEGUARD_ADMIN_PASSWORD:}

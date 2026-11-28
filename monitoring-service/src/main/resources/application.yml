@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: monitoring-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      properties:
+        max.block.ms: 500
+        delivery.timeout.ms: 3000
+        request.timeout.ms: 2000
+    consumer:
+      auto-offset-reset: earliest
+    listener:
+      missing-topics-fatal: false
+server:
+  port: 8085
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: monitoring-service
+rateguard:
+  security:
+    jwks-uri: ${RATEGUARD_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+    issuer: ${RATEGUARD_JWT_ISSUER:rateguard-user-service}
+    internal-token: ${RATEGUARD_INTERNAL_TOKEN:}
+  kafka:
+    enabled: true
+  monitoring:
+    retention-minutes: 240
+    abuse:
+      window-minutes: 5
+      suspicious-threshold: 500     # rejections by one subject inside the window
+      cooldown-minutes: 10          # do not re-alert for the same subject sooner than this
+      repeated-count: 3             # this many suspicious flags ...
+      repeated-window-minutes: 60   # ... inside this window = repeated abuse

@@ -1,0 +1,32 @@
+groups:
+  - name: rateguard
+    rules:
+      - alert: RedisCircuitOpen
+        expr: max(rateguard_redis_circuit_state) >= 1
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: "Rate limiter cannot reach Redis (circuit not closed): fail-open/closed policies are active"
+      - alert: RateLimiterDegraded
+        expr: sum(rate(rateguard_limiter_fallback_total[1m])) > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Requests are being decided by the failure policy instead of Redis"
+      - alert: HighRejectionRate
+        expr: 100 * sum(rate(rateguard_http_429_total[5m])) / clamp_min(sum(rate(rateguard_requests_total[5m])), 1) > 20
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "More than 20% of requests are being rate limited"
+      - alert: PolicyRefreshFailing
+        expr: sum(increase(rateguard_policy_load_total{outcome=~"error|invalid"}[5m])) > 3
+        labels: {severity: warning}
+        annotations:
+          summary: "Gateways cannot refresh rate-limit policies (running on the last good version)"
+      - alert: EventsBeingDropped
+        expr: sum(rate(rateguard_events_dropped_total[5m])) > 0
+        for: 5m
+        labels: {severity: info}
+        annotations:
+          summary: "Gateway events are dropped (Kafka slow or down); dashboards may under-report"

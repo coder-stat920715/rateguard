@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: rate-limit-config-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/rateguard}
+    username: ${POSTGRES_USER:rateguard}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: config_svc
+  flyway:
+    schemas: config_svc
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      properties:
+        max.block.ms: 500
+        delivery.timeout.ms: 3000
+        request.timeout.ms: 2000
+server:
+  port: 8082
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: rate-limit-config-service
+rateguard:
+  security:
+    jwks-uri: ${RATEGUARD_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+    issuer: ${RATEGUARD_JWT_ISSUER:rateguard-user-service}
+    internal-token: ${RATEGUARD_INTERNAL_TOKEN:}
+  kafka:
+    enabled: true

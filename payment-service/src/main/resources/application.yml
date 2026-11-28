@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/rateguard}
+    username: ${POSTGRES_USER:rateguard}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.default_schema: payment_svc
+  flyway:
+    schemas: payment_svc
+server:
+  port: 8084
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: payment-service
+rateguard:
+  security:
+    jwks-uri: ${RATEGUARD_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+    issuer: ${RATEGUARD_JWT_ISSUER:rateguard-user-service}
+    internal-token: ${RATEGUARD_INTERNAL_TOKEN:}
+payment:
+  simulated-latency-ms: 20
+  single-payment-limit-cents: 1000000

@@ -1,0 +1,88 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            connect-timeout: 2000
+            response-timeout: 10s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: 1
+      properties:
+        linger.ms: 50
+        max.block.ms: 300        # never stall the sender thread for long when Kafka is down
+        delivery.timeout.ms: 3000
+        request.timeout.ms: 2000
+    consumer:
+      auto-offset-reset: latest
+    listener:
+      missing-topics-fatal: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      # Password: set SPRING_DATA_REDIS_PASSWORD (left unset when Redis has no password).
+      timeout: 200ms
+      connect-timeout: 500ms
+server:
+  port: 8080
+  shutdown: graceful
+management:
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.0}
+  otlp:
+    tracing:
+      endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: api-gateway
+rateguard:
+  gateway:
+    jwks-uri: ${RATEGUARD_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+    issuer: ${RATEGUARD_JWT_ISSUER:rateguard-user-service}
+    user-service-uri: ${USER_SERVICE_URI:http://localhost:8081}
+    order-service-uri: ${ORDER_SERVICE_URI:http://localhost:8083}
+    payment-service-uri: ${PAYMENT_SERVICE_URI:http://localhost:8084}
+    config-service-uri: ${CONFIG_SERVICE_URI:http://localhost:8082}
+    monitoring-service-uri: ${MONITORING_SERVICE_URI:http://localhost:8085}
+    internal-token: ${RATEGUARD_INTERNAL_TOKEN:}
+    # CIDRs of reverse proxies / load balancers whose X-Forwarded-For header may be trusted for per-IP limits.
+    trusted-proxies: ${RATEGUARD_TRUSTED_PROXIES:}
+    policy-refresh-millis: 5000
+  ratelimit:
+    # Used when Redis is slow/unreachable. Payments reject (fail closed), everything else keeps flowing (fail open).
+    default-failure-mode: FAIL_OPEN
+    failure-modes:
+      payments: FAIL_CLOSED
+    # Must be shorter than spring.data.redis.timeout (200ms) so the guard decides before the Redis client gives up.
+    redis-timeout: 150ms
+    # Max concurrent in-flight limiter calls; beyond that calls fail fast (protects the gateway when Redis is saturated).
+    max-concurrent-redis-calls: 256
+    fail-closed-retry-after-seconds: 1
+    circuit-breaker:
+      window-size: 20
+      minimum-calls: 10
+      failure-rate-threshold: 50
+      open-duration: 5s
+      half-open-calls: 3
+  kafka:
+    enabled: true
+  events:
+    queue-capacity: 10000
+    flush-millis: 5000
+  policy:
+    loader:
+      enabled: true

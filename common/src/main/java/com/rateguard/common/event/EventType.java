@@ -1,0 +1,5 @@
+package com.rateguard.common.event;
+
+public enum EventType {
+    TRAFFIC_SUMMARY, RATE_LIMIT_EXCEEDED, QUOTA_UTILIZATION, SUSPICIOUS_TRAFFIC, REPEATED_ABUSE, POLICY_UPDATED
+}
